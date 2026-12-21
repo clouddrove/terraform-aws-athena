@@ -23,7 +23,7 @@ locals {
 ##------------------------------------------------------------------------------
 module "s3_bucket" {
   source        = "clouddrove/s3/aws"
-  version       = "2.0.1"
+  version       = "2.0.2"
   name          = format("%s-bucket-test", local.name)
   versioning    = true
   acl           = "private"
