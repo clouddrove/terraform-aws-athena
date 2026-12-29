@@ -9,6 +9,8 @@ provider "aws" {
   region = "ca-central-1"
 }
 
+data "aws_caller_identity" "current" {}
+
 ##------------------------------------------------------------------------------
 ## Local
 ##------------------------------------------------------------------------------
@@ -23,7 +25,7 @@ locals {
 ##------------------------------------------------------------------------------
 module "s3_bucket" {
   source        = "clouddrove/s3/aws"
-  version       = "2.0.1"
+  version       = "2.0.2"
   name          = format("%s-bucket-test", local.name)
   versioning    = true
   acl           = "private"
@@ -67,17 +69,25 @@ module "athena" {
       description = "This is an example to test Terraform"
       type        = "GLUE"
       parameters = {
-        catalog-id : "xxxxxxxxxxxx" # The catalog_id is the account ID of the AWS account to which the AWS Glue catalog belongs.
+        catalog-id = data.aws_caller_identity.current.account_id # The catalog_id is the account ID of the AWS account to which the AWS Glue catalog belongs.
       }
     }
   }
 
-  # Named Queries to test terarform
+  # Named Queries to test terraform
   named_queries = {
     query1 = {
       database    = "database1"
       description = "This is an example query to test Terraform"
-      query       = "SELECT * FROM %s limit 10;"
+      query       = "SELECT * FROM example_table LIMIT 10;"
+    }
+  }
+
+  # Prepared statements to test terraform
+  prepared_statements = {
+    statement1 = {
+      description     = "This is an example prepared statement to test Terraform"
+      query_statement = "SELECT * FROM database1.example_table WHERE id = ?"
     }
   }
 }

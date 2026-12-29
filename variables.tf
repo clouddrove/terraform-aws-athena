@@ -118,7 +118,7 @@ variable "deletion_window_in_days" {
 variable "kms_key_enabled" {
   type        = bool
   default     = true
-  description = "Specifies whether the kms is enabled or disabled."
+  description = "Whether to create the Athena database KMS key. Has no effect on the workgroup key; see `create_workgroup_kms_key`."
 }
 
 variable "multi_region" {
@@ -173,19 +173,162 @@ variable "workgroup_force_destroy" {
   default     = false
 }
 
+variable "workgroup_description" {
+  description = "Description of the workgroup."
+  type        = string
+  default     = null
+}
+
+variable "workgroup_state" {
+  description = "State of the workgroup. Valid values are `ENABLED` or `DISABLED`."
+  type        = string
+  default     = "ENABLED"
+}
+
+variable "workgroup_expected_bucket_owner" {
+  description = "AWS account ID that you expect to be the owner of the query results S3 bucket."
+  type        = string
+  default     = null
+}
+
+variable "workgroup_s3_acl_option" {
+  description = "Canned ACL Athena sets on stored query results. The only valid value is `BUCKET_OWNER_FULL_CONTROL`."
+  type        = string
+  default     = null
+}
+
+variable "enable_minimum_encryption_configuration" {
+  description = "Whether to enforce a minimum level of encryption for query and calculation results written to Amazon S3."
+  type        = bool
+  default     = null
+}
+
+variable "requester_pays_enabled" {
+  description = "Whether workgroup members can query data in Amazon S3 Requester Pays buckets."
+  type        = bool
+  default     = false
+}
+
+variable "selected_engine_version" {
+  description = "Requested Athena engine version, e.g. `Athena engine version 3`. AWS selects the version when unset."
+  type        = string
+  default     = null
+}
+
+variable "execution_role" {
+  description = "ARN of the IAM role used to access user resources in notebook sessions and IAM Identity Center enabled workgroups. Required for the latter."
+  type        = string
+  default     = null
+}
+
+variable "customer_content_encryption_kms_key" {
+  description = "KMS key used to encrypt the user's data stores in Athena. Applies to the PySpark engine for Athena notebooks."
+  type        = string
+  default     = null
+}
+
+variable "managed_query_results_configuration" {
+  description = "Store query results in Athena owned storage. When enabled, the workgroup's S3 output location, encryption and ACL settings are not used."
+  type = object({
+    enabled = optional(bool, true)
+    kms_key = optional(string)
+  })
+  default = null
+}
+
+variable "identity_center_configuration" {
+  description = "IAM Identity Center configuration of the workgroup. Also requires `execution_role`."
+  type = object({
+    enable_identity_center       = optional(bool, true)
+    identity_center_instance_arn = optional(string)
+  })
+  default = null
+}
+
+variable "query_results_s3_access_grants_configuration" {
+  description = "S3 Access Grants configuration for query results. Also requires `identity_center_configuration`."
+  type = object({
+    enable_s3_access_grants  = optional(bool, true)
+    create_user_level_prefix = optional(bool)
+    authentication_type      = optional(string, "DIRECTORY_IDENTITY")
+  })
+  default = null
+}
+
+variable "monitoring_configuration" {
+  description = "Log delivery configuration of the workgroup. Applies to the Apache Spark engine only. `log_types` maps a worker type to its log types, e.g. `{ SPARK_DRIVER = [\"STDOUT\"] }`."
+  type = object({
+    cloud_watch_logging = optional(object({
+      enabled                = optional(bool, true)
+      log_group              = optional(string)
+      log_stream_name_prefix = optional(string)
+      log_types              = optional(map(set(string)), {})
+    }))
+    managed_logging = optional(object({
+      enabled = optional(bool, true)
+      kms_key = optional(string)
+    }))
+    s3_logging = optional(object({
+      enabled      = optional(bool, true)
+      kms_key      = optional(string)
+      log_location = optional(string)
+    }))
+  })
+  default = null
+}
+
 variable "databases" {
-  description = "Map of Athena databases and related configuration."
-  type        = map(any)
+  description = "Map of Athena databases and related configuration, keyed by database name. `encryption_configuration.kms_key` is only used when the module does not create the database KMS key (`create_database_kms_key = false`)."
+  type = map(object({
+    comment               = optional(string)
+    properties            = optional(map(string))
+    workgroup             = optional(string)
+    expected_bucket_owner = optional(string)
+    force_destroy         = optional(bool, false)
+    acl_configuration = optional(object({
+      s3_acl_option = string
+    }))
+    encryption_configuration = optional(object({
+      encryption_option = string
+      kms_key           = optional(string)
+    }))
+  }))
+  default = {}
 }
 
 variable "data_catalogs" {
-  description = "Map of Athena data catalogs and related configuration."
-  type        = map(any)
-  default     = {}
+  description = "Map of Athena data catalogs and related configuration. `type` is one of `LAMBDA`, `GLUE` or `HIVE`."
+  type = map(object({
+    description = string
+    type        = string
+    parameters  = map(string)
+  }))
+  default = {}
 }
 
 variable "named_queries" {
-  description = "Map of Athena named queries and related configuration."
-  type        = map(map(string))
-  default     = {}
+  description = "Map of Athena named queries and related configuration. `database` is a key of `databases` or the name of an existing database."
+  type = map(object({
+    database    = string
+    query       = string
+    description = optional(string)
+  }))
+  default = {}
+}
+
+variable "prepared_statements" {
+  description = "Map of Athena prepared statements, keyed by statement name. Names may not contain hyphens."
+  type = map(object({
+    query_statement = string
+    description     = optional(string)
+  }))
+  default = {}
+}
+
+variable "capacity_reservations" {
+  description = "Map of Athena capacity reservations. `target_dpus` must be at least 24. Reserved capacity is billed while it exists."
+  type = map(object({
+    target_dpus = number
+  }))
+  default = {}
 }

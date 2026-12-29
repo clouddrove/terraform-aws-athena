@@ -25,6 +25,7 @@ $ terraform apply
 - `databases` : Map of Athena databases and related configuration. Required
 - `data_catalogs` : Map of Athena data catalogs and related configuration. Optional
 - `named_queries` : Map of Athena named queries and related configuration. Optional
+- `prepared_statements` : Map of Athena prepared statements, keyed by statement name. Optional
 
 ## Outputs
 
