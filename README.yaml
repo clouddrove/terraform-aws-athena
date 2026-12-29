@@ -31,12 +31,12 @@ badges:
 prerequesties:
   - name: Terraform
     url: https://learn.hashicorp.com/terraform/getting-started/install.html
-    version: ">= 1.6.6"
+    version: ">= 1.10.0"
 
 providers:
   - name: aws
     url: https://aws.amazon.com/
-    version: ">= 5.31.0"
+    version: ">= 6.34.0"
 
 module_dependencies:
   - name: Labels Module
@@ -95,7 +95,7 @@ usage: |-
 
   module "s3_bucket" {
     source        = "clouddrove/s3/aws"
-    version       = "1.3.0"
+    version       = "2.0.2"
     name          = format("%s-bucket-test", local.name)
     versioning    = true
     acl           = "private"
@@ -137,12 +137,12 @@ usage: |-
       }
     }
 
-    # Named Queries to test terarform
+    # Named Queries to test terraform
     named_queries = {
       query1 = {
         database    = "database1"
         description = "This is an example query to test Terraform"
-        query       = "SELECT * FROM %s limit 10;"
+        query       = "SELECT * FROM example_table LIMIT 10;"
       }
     }
   }
